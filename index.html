@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<script src="https://unpkg.com/quagga/dist/quagga.min.js"></script>
+</head>
+<body>
+
+<h2>Voorraad scanner</h2>
+
+<select id="actie">
+  <option value="aftellen">Aftellen (-1)</option>
+  <option value="toevoegen">Toevoegen (+1)</option>
+  <option value="corrigeren">Corrigeren</option>
+</select>
+
+<input type="number" id="corrigeerWaarde" placeholder="Nieuwe voorraad">
+
+<div id="scanner"></div>
+<p id="status"></p>
+
+<script>
+const API_URL = "HIER_JE_WEBAPP_URL_PLAKKEN";
+
+Quagga.init({
+  inputStream: {
+    type: "LiveStream",
+    target: document.querySelector('#scanner')
+  },
+  decoder: {
+    readers: ["ean_reader", "code_128_reader"]
+  }
+}, () => Quagga.start());
+
+Quagga.onDetected(data => {
+  let barcode = data.codeResult.code;
+  let actie = document.getElementById("actie").value;
+  let nieuweWaarde = document.getElementById("corrigeerWaarde").value;
+
+  fetch(API_URL, {
+    method: "POST",
+    body: JSON.stringify({
+      barcode,
+      actie,
+      nieuweWaarde: Number(nieuweWaarde)
+    })
+  })
+  .then(r => r.json())
+  .then(r => {
+    document.getElementById("status").innerText =
+      r.succes
+      ? "Voorraad aangepast: " + r.voorraad
+      : "Barcode niet gevonden";
+  });
+
+  Quagga.stop();
+  setTimeout(() => Quagga.start(), 1500);
+});
+</script>
+
+</body>
+</html>
